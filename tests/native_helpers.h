@@ -58,10 +58,10 @@ void isolate() {
     std::cout << "PASS: non-interactive station, fresh desktop and empty clipboard verified\n" << std::flush;
 }
 
-void settle(Window &window) {
+void settle(Window &window, int timeoutMs = 15000) {
     QElapsedTimer timer;
     timer.start();
-    while (window.isWorking() && timer.elapsed() < 15000) {
+    while (window.isWorking() && timer.elapsed() < timeoutMs) {
         QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
         QThread::msleep(5);
     }

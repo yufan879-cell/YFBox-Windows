@@ -1,4 +1,5 @@
 .clang-format
+.github/FUNDING.yml
 .gitignore
 CMakeLists.txt
 HANDOFF.md
@@ -8,6 +9,8 @@ YFBox.pro
 docs/Windows构建.md
 docs/convert.png
 docs/copies.png
+docs/donate.png
+docs/download-windows.svg
 docs/edit-flow.png
 docs/flows.png
 docs/home.png
@@ -17,6 +20,7 @@ docs/panel-wechat.png
 docs/result.png
 docs/station.png
 docs/strip.png
+docs/support-yf.svg
 docs/交接验收.md
 docs/产品方案.md
 docs/依赖组件.md
@@ -24,9 +28,11 @@ docs/开发说明.md
 docs/版本记录.md
 docs/验收记录.md
 engine/LocalTasks.cs
+engine/fetch_extras.py
 engine/worker.py
 engine/worker.qrc
 licenses/GPL-3.0-only.txt
+licenses/LGPL-2.1-only.txt
 licenses/LGPL-3.0-only.txt
 licenses/MinGW-RUNTIME.txt
 licenses/NOTICE.txt
@@ -118,6 +124,7 @@ tools/components.py
 tools/compose-icon.ps1
 tools/inspect_pdfs.py
 tools/measure_office.py
+tools/package_dependencies.py
 tools/package_portable.py
 tools/package_source.py
 tools/sample_docx.py

@@ -81,8 +81,11 @@ with zipfile.ZipFile(a.archive) as z:
     prefix="YFBox/Components/"
     bundle={name.removeprefix(prefix):members[name] for name in members if name.startswith(prefix)}
     if bundle:
-        demand(bundle.pop("manifest.json")=="dbe9e5fd2a90248a84dc8dd069de860ed5b2912d9aa1d6a10411a7cf5337e063","manifest")
-        demand(bundle==json.loads(z.read(prefix+"manifest.json")) and len(bundle)==357,"component bytes")
+        pins={"dbe9e5fd2a90248a84dc8dd069de860ed5b2912d9aa1d6a10411a7cf5337e063":357,
+              "0b2cabacf4b7e1174eb990a2f56f65a23df8b595a806a096432229a4c0a5b7cf":328}
+        count=pins.get(bundle.pop("manifest.json"))
+        demand(count is not None, "manifest")
+        demand(bundle==json.loads(z.read(prefix+"manifest.json")) and len(bundle)==count,"component bytes")
 
 report = {"archive": a.archive.name, "sha256":checksum, "bytes":a.archive.stat().st_size,
           "unpacked_bytes":sum(files.values()), "file_count":len(files),

@@ -15,7 +15,7 @@ import pymupdf
 
 SAMPLES = {
     "docx": "3b987de9573197074a3486822f9b283e758302d6eafa4fbc08e6dac3d93bc47b",
-    "xlsx": "b38c4299790a48981c3bf1301692a54d5e985c917b960661eea4f2a8b4bd3bbc",
+    "xlsx": "1ebc0bc33110baf020d0138a8a90c932c27dffcc03211a7446b7566d77601900",
     "pptx": "3e62f0f3773bbe4328094a94b0f5c5bcf01ce3f2535d474aebca400aca3be930",
 }
 FORMATS = {"docx": ["doc", "odt", "rtf"], "xlsx": ["xls", "ods"], "pptx": ["ppt", "odp"]}

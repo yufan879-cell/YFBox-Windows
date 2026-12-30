@@ -348,6 +348,12 @@ void prepareAppearance(QApplication &app) {
         QLabel#blueTag {font-size:12px;color:#2558D9;background:#EAF0FF;border-radius:6px;padding:4px 8px;}
         QPushButton#nav {text-align:left;border:none;background:transparent;color:#475C79;
             padding:9px 13px;font-size:14px;min-height:22px;font-weight:500;border-radius:9px;}
+        QPushButton#edgeSupport {padding:4px 7px;border:1px solid #F9DCE4;}
+        QPushButton#edgeSupport,QPushButton#nav[donate=true],QPushButton#supportLink {
+            background:#FFF0F4;color:#AC3255;font-weight:600;}
+        QPushButton#supportLink {min-height:28px;border:1px solid #F8D5DF;font-size:14px;}
+        QPushButton#edgeSupport:hover,QPushButton#nav[donate=true]:hover,QPushButton#supportLink:hover {
+            background:#FFDFE8;color:#902141;}
         QPushButton#nav:hover {background:#EAF0FC;color:#1B51CF;}
         QPushButton#nav:checked {background:#DEE9FF;color:#134CBE;font-weight:600;}
         QPushButton#nav[narrow=true]{text-align:center;padding:9px 5px;}

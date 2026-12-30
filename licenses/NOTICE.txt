@@ -1,10 +1,10 @@
-YF box 0.5.0  ·  Windows x64 本地开发预览
+YF box 0.5.1  ·  Windows x64 Beta
 
 YF Lab 自有代码及图标采用 MIT 许可，见程序目录的 LICENSE。下列依赖保留各自的许可。
 所有功能永久免费。微信和支付宝打赏均属自愿。没有付费功能、支付确认和账号。
 
 Qt
-本应用使用可替换的 Qt 动态库，预览构建所用版本为 Qt 6.11.3。
+本应用使用可替换的 Qt 动态库，发行构建所用版本为 Qt 6.11.3。
 Copyright (C) The Qt Company Ltd. and other contributors.
 使用的模块与插件包括 Qt Core、Gui、Widgets、Concurrent 的相关接口、Windows 平台插件以及 JPEG、GIF、ICO、TIFF、WebP 插件。
 按 GNU LGPL v3 选项使用。许可正文见 LGPL-3.0-only.txt 和 GPL-3.0-only.txt。
@@ -13,8 +13,16 @@ Copyright (C) The Qt Company Ltd. and other contributors.
 Qt 内部第三方组件与简体中文翻译的声明和许可见 Qt-THIRD-PARTY.txt 和 Qt-ImageFormats.txt。
 This software is based in part on the work of the Independent JPEG Group.
 
+对应源码与构建说明
+本版本提供 Qt Base、Qt Image Formats、Qt Translations 和 7-Zip 的原始源码。
+可以从同一发布页免费下载下面的附件。Qt DLL 和插件可在退出应用后替换为自己的兼容构建。
+https://github.com/yufan879-cell/YFBox-Windows/releases/download/v0.5.1-beta/YFBox-0.5.1-third-party-sources.zip
+YF box 自有源码、构建及链接脚本
+https://github.com/yufan879-cell/YFBox-Windows/tree/v0.5.1-beta
+
 Qt 官方源码
 https://download.qt.io/archive/qt/6.11/6.11.3/submodules/qtimageformats-everywhere-src-6.11.3.tar.xz
+SHA-256 2759929c7abbc5376120394d1ccac1abbb816bc2791b34ece6c1412d323e6213
 https://download.qt.io/archive/qt/6.11/6.11.3/submodules/qtbase-everywhere-src-6.11.3.tar.xz
 SHA-256 46de0710b594945a5d446ae44354daa386141c6903c53781b2ca547bc62f8f8f
 https://download.qt.io/archive/qt/6.11/6.11.3/submodules/qttranslations-everywhere-src-6.11.3.tar.xz
@@ -29,23 +37,30 @@ https://www.mingw-w64.org/
 MSVC 工具链的构建不包含上述三个 DLL。
 
 离线扩展包
-仅完整版或单独的扩展包随附 Components。独立进程使用下列第三方程序与库。
+便携版的 Components 目录包含 CPython、下列图像与 PDF 处理库和 7-Zip。独立进程按需运行。
 · Runtime 是 CPython 3.13.17 的 Windows 嵌入式发行版，见 Runtime/LICENSE.txt 及 https://www.python.org/downloads/
-· Pillow 13.0.0、pillow-heif 1.9.0、pypdf 7.4.2、pypdfium2 5.16.1、defusedxml 0.7.1
+· Pillow 13.0.0、pypdf 7.4.2、pypdfium2 5.16.1、defusedxml 0.7.1
   见 Runtime/Lib/site-packages 下同名的 .dist-info 目录和各自 license 文件。pypdfium2 包含 PDFium 第三方声明。
-  pillow-heif 源码与 wheel 许可有区别。此二进制 wheel 标明 GPLv2，详见其 licenses/LICENSES_bundled.txt。
-  https://pypi.org/project/pillow/13.0.0/   https://pypi.org/project/pillow-heif/1.9.0/
+  https://pypi.org/project/pillow/13.0.0/
   https://pypi.org/project/pypdf/7.4.2/   https://pypi.org/project/pypdfium2/5.16.1/
   https://pypi.org/project/defusedxml/0.7.1/
+· 7-Zip 26.06 x64 独立工具。见 Components/SevenZip/License.txt 和 licenses/LGPL-2.1-only.txt。
+  7-Zip Copyright (C) 1999-2026 Igor Pavlov. Includes LGPL, BSD and the unRAR license restriction.
+  https://www.7-zip.org/   https://github.com/ip7z/7zip/releases/download/26.06/7z2606-src.tar.xz
+  SHA-256 a4e374c8f864f51df48c2cfd0e1413ec3b2ea030deae852d6a655402ebb61ac4
+
+可选组件
+下面两个组件不在公开 ZIP 内。只有在「组件」页单独确认后，程序才从上游获取，存入 ExtraComponents。
+· pillow-heif 1.9.0 源码与 wheel 许可有区别。Windows wheel 标明 GPLv2，详见其
+  Runtime/Lib/site-packages/pillow_heif-1.9.0.dist-info/licenses/LICENSES_bundled.txt。
+  https://pypi.org/project/pillow-heif/1.9.0/
 · FFmpeg 9.1 essentials x64 来自 gyan.dev。此构建标注 GPL v3，见 Media/LICENSE 和 Media/README.txt。
   https://www.gyan.dev/ffmpeg/builds/   https://github.com/FFmpeg/FFmpeg/commit/74e4393595
-· 7-Zip 26.06 x64 独立工具使用其自带许可，含 LGPL、BSD 条款与 unRAR 限制。
-  见 SevenZip/License.txt 和 https://www.7-zip.org/
-第三方程序与运行库未经修改。工具调度脚本为项目自有代码。第三方条款不因本项目免费而改变。
-本次仅供作者本地验收。对外分发二进制前，请独立核对每个组件的许可及对应源码提供方式。
+第三方二进制未经修改。嵌入式 Python 的 python313._pth 配置了本地库目录。
+工具调度脚本为项目自有代码。第三方条款不因本项目免费而改变。
 
 本机外部组件
-应用可在确认后使用本地 Microsoft Office 或 LibreOffice。两款办公软件均未随本预览包分发。
+应用可在确认后使用本地 Microsoft Office 或 LibreOffice。两款办公软件均未随便携包分发。
 各自授权、字体、更新及隐私设置由用户及对应供应商管理。
 C 盘清理模块由本项目独立实现，没有引入第三方清理程序、脚本或规则文件。
-本地预览未经数字签名。公开发行前还应核对最终文件清单、署名、许可和对应源代码的实际提供方式。
+YF box 0.5.1 Beta 未经代码签名。请从项目发布页下载并核对摘要。

@@ -153,7 +153,7 @@ void Studio::showFlow() {
         if (first && !files.isEmpty() && !Pipeline::label(op).isEmpty()) {
             issue = Pipeline::issue(op, files);
             first = false;
-        } else if (!Pipeline::label(op).isEmpty() && Pipeline::requiresPack(op, {}) && !Pipeline::hasPack()) {
+        } else if (!Pipeline::label(op).isEmpty() && Pipeline::missingComponents(op, {})) {
             issue = "需要扩展组件，请在「组件」查看详情。";
         }
     }

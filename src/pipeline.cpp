@@ -16,6 +16,7 @@
 #include <QSet>
 #include <QStringConverter>
 #include <QTextDocument>
+#include <QTemporaryDir>
 #include <QUrl>
 #include <QUuid>
 #include <algorithm>
@@ -234,22 +235,35 @@ void Control::report(int done, int total) const {
     if (progress)
         progress(done, total);
 }
-void verifyPack() {
-    const auto root = componentDir();
+namespace {
+constexpr auto standardManifest = "0b2cabacf4b7e1174eb990a2f56f65a23df8b595a806a096432229a4c0a5b7cf";
+constexpr auto fullManifest = "dbe9e5fd2a90248a84dc8dd069de860ed5b2912d9aa1d6a10411a7cf5337e063";
+constexpr auto extraManifest = "011a2d1c206df7db381aaecaa222c8a171d33fb40fdc9b77c29af228021866aa";
+
+QString extrasDir() {
+    return QCoreApplication::applicationDirPath() + "/ExtraComponents";
+}
+void ensureScripts() {
+    static const bool registered = [] {
+        registerWorker();
+        return true;
+    }();
+    Q_UNUSED(registered);
+}
+void verifyTree(const QString &root, bool extra, const Control &control = {}) {
     const auto manifest = QDir(root).filePath("manifest.json");
     regular(manifest);
-    if (QFileInfo(manifest).size() > 128 * 1024 ||
-        digest(manifest) != "dbe9e5fd2a90248a84dc8dd069de860ed5b2912d9aa1d6a10411a7cf5337e063")
-        fail("扩展组件校验失败，请使用匹配的完整组件包。");
     QFile input(manifest);
-    if (!input.open(QIODevice::ReadOnly))
+    if (input.size() > 128 * 1024 || !input.open(QIODevice::ReadOnly))
         fail("无法读取扩展组件清单。");
-    const auto bytes = input.readAll();
-    if (QCryptographicHash::hash(bytes, QCryptographicHash::Sha256).toHex() !=
-        "dbe9e5fd2a90248a84dc8dd069de860ed5b2912d9aa1d6a10411a7cf5337e063")
-        fail("组件文件已发生变化。");
+    const auto bytes = input.read(128 * 1024 + 1);
+    const auto hash = QCryptographicHash::hash(bytes, QCryptographicHash::Sha256).toHex();
+    const auto expected = extra ? (hash == extraManifest ? 29 : 0)
+                                : (hash == standardManifest ? 328 : hash == fullManifest ? 357 : 0);
+    if (!expected)
+        fail("扩展组件校验失败，请使用原版便携包。");
     const auto all = QJsonDocument::fromJson(bytes).object();
-    if (all.size() != 357)
+    if (all.size() != expected)
         fail("组件清单不完整。");
     // A fresh process checks all hashes. Reuse checks only for unchanged file identities in this run.
     static QMutex mutex;
@@ -266,6 +280,7 @@ void verifyPack() {
             fail("扩展目录内存在额外文件，请使用干净的组件目录。");
     }
     for (auto entry = all.begin(); entry != all.end(); ++entry) {
+        control.check();
         const auto path = QDir(root).filePath(entry.key());
         regular(path);
 #ifdef Q_OS_WIN
@@ -275,7 +290,7 @@ void verifyPack() {
         if (cache.value(path) == info.stamp)
             continue;
 #endif
-        if (digest(path) != entry.value().toString().toLatin1())
+        if (digest(path, control) != entry.value().toString().toLatin1())
             fail("组件文件已变更，校验失败。请重新解压组件。");
 #ifdef Q_OS_WIN
         cache.insert(path, info.stamp);
@@ -283,41 +298,11 @@ void verifyPack() {
     }
 }
 
-namespace {
-QStringList execute(const QString &key, const QStringList &inputs, QJsonObject options, const QString &work,
-                    const QString &out, const Control &control, bool native = false) {
+void runHelper(const QString &executable, const QStringList &arguments, const QString &work, int timeout,
+               const Control &control) {
 #ifdef Q_OS_WIN
-    QString executable;
-    QStringList arguments;
-    if (native) {
-        executable = QCoreApplication::applicationDirPath() + "/YFBoxTools.exe";
-        arguments << "--" + key;
-    } else {
-        verifyPack();
-        executable = componentDir() + "/Runtime/python.exe";
-        static const bool initialized = [] {
-            registerWorker();
-            return true;
-        }();
-        Q_UNUSED(initialized);
-        const auto program = QDir(work).filePath("worker.py");
-        if (!QFile::copy(":/engine/worker.py", program))
-            fail("无法创建离线处理脚本。");
-        QFile::setPermissions(program, QFileDevice::ReadOwner | QFileDevice::WriteOwner);
-        arguments << "-I" << "-B" << "-X" << "utf8" << program;
-    }
-    regular(executable);
-    options.insert("op", key);
-    options.insert("inputs", QJsonArray::fromStringList(inputs));
-    options.remove("engine");
-    const auto manifest = QJsonDocument(options).toJson(QJsonDocument::Compact);
-    if (manifest.size() > 2 * 1024 * 1024)
-        fail("请求过大，请分批处理。");
-    save(QDir(work).filePath("request.json"), manifest);
-    control.check();
     try {
-        const bool media = key.startsWith("video-") || key.startsWith("audio-");
-        WinOffice::run(executable, arguments, work, media ? 1800000 : 600000, [&] {
+        WinOffice::run(executable, arguments, work, timeout, [&] {
             if (control.stop && control.stop->load())
                 return false;
             QFile report(QDir(work).filePath("progress"));
@@ -339,6 +324,77 @@ QStringList execute(const QString &key, const QStringList &inputs, QJsonObject o
         throw;
     }
     control.check();
+#else
+    fail("此操作需要 Windows x64。");
+#endif
+}
+} // namespace
+
+void verifyPack() {
+    verifyTree(componentDir(), false);
+    if (QFileInfo::exists(extrasDir()))
+        verifyTree(extrasDir(), true);
+}
+
+void fetchMedia(const Control &control) {
+    control.check();
+    verifyTree(componentDir(), false, control);
+    if (hasMedia() || QFileInfo::exists(extrasDir()))
+        fail("已存在可选组件目录。请先在「组件」页校验已有文件。");
+    const auto home = QCoreApplication::applicationDirPath();
+    QTemporaryDir job(home + "/yfbox-extra-XXXXXX");
+    if (!job.isValid())
+        fail("无法在程序旁写入文件，请把便携版解压到本机可写的文件夹。");
+    ensureScripts();
+    const auto script = job.filePath("fetch_extras.py");
+    if (!QFile::copy(":/engine/fetch_extras.py", script))
+        fail("无法创建可选组件下载任务。");
+    const auto executable = componentDir() + "/Runtime/python.exe";
+    regular(executable);
+    control.check();
+    runHelper(executable, {"-I", "-B", "-X", "utf8", script}, job.path(), 600000, control);
+    const auto ready = job.filePath("ExtraComponents");
+    verifyTree(ready, true, control);
+    control.check();
+    // Publish only an independently verified, complete directory. No existing files are replaced.
+    if (!QDir().rename(ready, extrasDir()))
+        fail("无法保存组件，已有文件未被覆盖。请检查程序目录。");
+}
+
+namespace {
+QStringList execute(const QString &key, const QStringList &inputs, QJsonObject options, const QString &work,
+                    const QString &out, const Control &control, bool native = false) {
+#ifdef Q_OS_WIN
+    QString executable;
+    QStringList arguments;
+    if (native) {
+        executable = QCoreApplication::applicationDirPath() + "/YFBoxTools.exe";
+        arguments << "--" + key;
+    } else {
+        verifyTree(componentDir(), false, control);
+        executable = componentDir() + "/Runtime/python.exe";
+        ensureScripts();
+        const auto program = QDir(work).filePath("worker.py");
+        if (!QFile::copy(":/engine/worker.py", program))
+            fail("无法创建离线处理脚本。");
+        QFile::setPermissions(program, QFileDevice::ReadOwner | QFileDevice::WriteOwner);
+        arguments << "-I" << "-B" << "-X" << "utf8" << program;
+        if (requiresMedia(key, inputs) && !QFileInfo::exists(componentDir() + "/Media/ffmpeg.exe")) {
+            verifyTree(extrasDir(), true, control);
+            arguments << "--extra-components";
+        }
+    }
+    regular(executable);
+    options.insert("op", key);
+    options.insert("inputs", QJsonArray::fromStringList(inputs));
+    options.remove("engine");
+    const auto manifest = QJsonDocument(options).toJson(QJsonDocument::Compact);
+    if (manifest.size() > 2 * 1024 * 1024)
+        fail("请求过大，请分批处理。");
+    save(QDir(work).filePath("request.json"), manifest);
+    control.check();
+    const bool media = key.startsWith("video-") || key.startsWith("audio-");
+    runHelper(executable, arguments, work, media ? 1800000 : 600000, control);
     QStringList outputs;
     const auto entries = QDir(out).entryInfoList(
         QDir::AllEntries | QDir::System | QDir::Hidden | QDir::NoDotAndDotDot, QDir::Name);

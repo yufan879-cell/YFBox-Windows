@@ -29,13 +29,17 @@ void Support::show(QWidget *parent) {
     auto *layout = new QVBoxLayout(&d);
     layout->setContentsMargins(25, 24, 25, 20);
     layout->setSpacing(14);
-    layout->addWidget(labelOf("请作者喝杯咖啡", "brand"));
+    auto *heading = new QHBoxLayout;
+    auto *heart = new QLabel;
+    heart->setPixmap(glyph("heart", "#DC5470").pixmap(26, 26));
+    heading->addWidget(heart);
+    heading->addWidget(labelOf("请作者喝杯咖啡", "pageTitle"));
+    heading->addStretch();
+    layout->addLayout(heading);
     layout->addWidget(labelOf("如果 YF box 帮你省了时间，欢迎自愿打赏。\n所有功能永久免费，金额由你决定。"));
     const QString dir = QDir(QCoreApplication::applicationDirPath()).filePath("support");
     const auto codes = readCodes(dir);
-    if (codes.isEmpty()) {
-        layout->addWidget(labelOf("此版本未配置微信或支付宝收款码。\n谢谢你的支持！", "captionStrong"));
-    } else {
+    if (!codes.isEmpty()) {
         auto *line = new QHBoxLayout;
         for (const auto &c : codes) {
             auto *v = new QVBoxLayout;
@@ -52,14 +56,19 @@ void Support::show(QWidget *parent) {
         layout->addLayout(line);
         layout->addWidget(labelOf("仅扫描可信版本中的收款码，付款前请核对收款人。", "hint"));
     }
-    auto *support = actionButton("前往爱发电支持 YF Lab", "heart", "quick");
-    support->setToolTip("https://afdian.com/a/wszzhylcfyyy");
-    QObject::connect(support, &QPushButton::clicked, &d, [&d] {
-        if (!QDesktopServices::openUrl(QUrl("https://afdian.com/a/wszzhylcfyyy")))
-            QMessageBox::information(&d, "爱发电主页", "请用浏览器打开 https://afdian.com/a/wszzhylcfyyy");
+    const QString address = QStringLiteral("https://afdian.com/a/wszzhylcfyyy");
+    auto *support = actionButton("前往爱发电支持 YF Lab", "heart", "supportLink");
+    support->setToolTip(address);
+    QObject::connect(support, &QPushButton::clicked, &d, [&d, address] {
+        if (!QDesktopServices::openUrl(QUrl(address)))
+            QMessageBox::information(&d, "爱发电主页", "请用浏览器打开 " + address);
     });
     layout->addWidget(support);
-    auto *close = actionButton("返回文件站", {}, "accent");
+    auto *link = labelOf(address, "hint");
+    link->setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::TextSelectableByKeyboard);
+    layout->addWidget(link, 0, Qt::AlignCenter);
+    auto *close = actionButton("返回", {}, "light");
+    close->setDefault(true);
     QObject::connect(close, &QPushButton::clicked, &d, &QDialog::accept);
     layout->addWidget(close);
     d.exec();

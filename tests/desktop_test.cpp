@@ -45,17 +45,16 @@ void support(Window &w, QMenu *tray, int channels, const QString &dir) {
         auto *modal = qobject_cast<QDialog *>(QApplication::activeModalWidget());
         if (!modal)
             return;
-        bool wechat = false, alipay = false, placeholder = false;
+        bool wechat = false, alipay = false, link = false;
         for (auto *l : modal->findChildren<QLabel *>()) {
             free |= l->text().contains("所有功能永久免费");
             wechat |= l->text() == "微信";
             alipay |= l->text() == "支付宝";
-            placeholder |= l->text().contains("未配置微信或支付宝");
+            link |= l->text() == "https://afdian.com/a/wszzhylcfyyy";
         }
-        configured = (channels == 0 && placeholder && !wechat && !alipay) ||
-                     (channels == 1 && !placeholder && wechat && !alipay) ||
-                     (channels == 2 && !placeholder && wechat && alipay);
-        shown = modal->windowTitle() == "支持作者" && button(modal, "返回文件站");
+        configured = link && wechat == (channels >= 1) && alipay == (channels == 2);
+        shown = modal->windowTitle() == "支持作者" && button(modal, "返回") &&
+                button(modal, "前往爱发电支持 YF Lab");
         if (channels == 0 && !dir.isEmpty())
             shown &= modal->grab().save(dir + "/support.png");
         modal->accept();

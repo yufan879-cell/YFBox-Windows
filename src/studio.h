@@ -39,6 +39,8 @@ class Studio final : public QWidget {
     QPushButton *stop;
     QWidget *sheet = nullptr;
     QLabel *engineLabel = nullptr;
+    QPushButton *mediaButton = nullptr;
+    void getMedia();
     bool compact = false, updating = false;
     int index = 0;
     QLineEdit *search;

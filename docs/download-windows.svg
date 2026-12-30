@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="268" height="50" viewBox="0 0 268 50" role="img" aria-label="下载 Windows x64 便携版">
+  <rect x="0.5" y="0.5" width="267" height="49" rx="12" fill="#2357cf" stroke="#1d4fbf"/>
+  <path d="M29 14v15m-6-6 6 6 6-6M19 28v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="52" y="31" fill="white" font-size="16" font-weight="600" font-family="Segoe UI,Microsoft YaHei UI,PingFang SC,Noto Sans CJK SC,sans-serif">下载 Windows x64 便携版</text>
+</svg>

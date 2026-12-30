@@ -43,7 +43,7 @@ int main(int argc, char **argv) {
         qunsetenv("QT_QPA_PLATFORM");
 #endif
     app.setApplicationName("YFBox");
-    app.setApplicationVersion("0.5.0");
+    app.setApplicationVersion("0.5.1");
     app.setApplicationDisplayName("YF box");
     QTranslator qtChinese;
     if (qtChinese.load("qtbase_zh_CN", QDir(app.applicationDirPath()).filePath("translations")) ||

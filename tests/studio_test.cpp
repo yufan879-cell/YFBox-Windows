@@ -163,8 +163,28 @@ int main(int argc, char **argv) {
         w.openPage(5);
         snap("components");
         if (Pipeline::hasPack()) {
+            if (!Pipeline::hasMedia()) {
+                check(Pipeline::missingComponents("frame", {}) &&
+                          Pipeline::missingComponents("image-jpg", {"sample.HEIC"}) &&
+                          !Pipeline::missingComponents("pack7", {}) &&
+                          !Pipeline::missingComponents("image-avif", {"sample.png"}),
+                      "per-format component requirements");
+                modal("下载组件", [&](QDialog *dlg) {
+                    auto *box = qobject_cast<QMessageBox *>(dlg);
+                    check(box && box->defaultButton() && box->defaultButton()->text() == "取消",
+                          "download is opt-in");
+                });
+                check(!Pipeline::hasMedia(), "declining starts no download");
+                if (app.arguments().contains("--fetch-media")) {
+                    modal("下载组件", [&](QDialog *dlg) { press(dlg, "下载并校验"); });
+                    settle(w, 610000);
+                    check(Pipeline::hasMedia(), "optional media installation");
+                    check(w.ids() == ids, "preserve selected files after component download");
+                }
+            }
             press(&w, "校验扩展组件");
             settle(w);
+            check(w.ids() == ids, "preserve selected files after component verification");
         }
         modal("设置", [&](QDialog *dlg) {
             for (auto *c : dlg->findChildren<QCheckBox *>())

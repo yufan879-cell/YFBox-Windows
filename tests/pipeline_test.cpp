@@ -119,6 +119,17 @@ int main(int argc, char **argv) {
             rejects([&] { Pipeline::parseFlow(bad); });
         if (extended) {
             Pipeline::verifyPack();
+            if (Pipeline::hasMedia()) {
+                rejects([] { Pipeline::fetchMedia({}); });
+                const auto heic = args.indexOf("--heic");
+                if (heic > 0) {
+                    const auto path = QDir::fromNativeSeparators(args.at(heic + 1));
+                    const auto original = read(path);
+                    auto images = run("image-png", {path});
+                    check(QImage(images.first()).size() == QSize(148, 110) && read(path) == original,
+                          "HEIC conversion");
+                }
+            }
             run("image-avif", {photos.first()});
             run("merge", pdf + photos);
             const auto extracted = run("pdf-text", printed.mid(0, 1));

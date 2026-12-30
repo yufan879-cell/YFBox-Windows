@@ -1,1 +1,1 @@
-<RCC><qresource prefix="/engine"><file>worker.py</file></qresource></RCC>
+<RCC><qresource prefix="/engine"><file>worker.py</file><file>fetch_extras.py</file></qresource></RCC>

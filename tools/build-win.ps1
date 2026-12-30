@@ -176,7 +176,7 @@ foreach ($pe in Get-ChildItem -LiteralPath $stage -Recurse -File | Where-Object 
 }
 [IO.File]::WriteAllLines((Join-Path $stage 'qt.conf'),[string[]]@('[Paths]','Prefix=.','Plugins=.','Translations=translations'),[Text.Encoding]::ASCII)
 [void][IO.Directory]::CreateDirectory((Join-Path $stage 'licenses'))
-foreach ($name in 'NOTICE.txt','Qt-ImageFormats.txt','Qt-THIRD-PARTY.txt','LGPL-3.0-only.txt','GPL-3.0-only.txt','MinGW-RUNTIME.txt') {
+foreach ($name in 'NOTICE.txt','Qt-ImageFormats.txt','Qt-THIRD-PARTY.txt','LGPL-2.1-only.txt','LGPL-3.0-only.txt','GPL-3.0-only.txt','MinGW-RUNTIME.txt') {
     if (-not $mingw -and $name -eq 'MinGW-RUNTIME.txt') { continue }
     $sourceFile = Join-Path (Join-Path $root 'licenses') $name
     Assert-YFBoxEntry $sourceFile $false
@@ -188,7 +188,7 @@ if ($version -ne '6.11.3') { Write-Warning 'Bundled notices correspond to Qt 6.1
 [IO.File]::Copy((Join-Path $root 'resources\QuickStart.txt'), (Join-Path $stage 'QuickStart.txt'), $false)
 $dest = Join-Path $stage 'support'
 if (Test-Path -LiteralPath $dest) { throw 'Unexpected support directory in Qt deployment.' }
-$label = 'YFBox-0.5.0-win-x64-lite'
+$label = 'YFBox-0.5.1-win-x64-lite'
 if ($IncludeSupport) {
     $source = Join-Path $root 'private-support'
     Assert-YFBoxEntry $source $true
@@ -216,10 +216,10 @@ try {
     $line = [Text.Encoding]::ASCII.GetBytes("$hash  $label.zip" + [Environment]::NewLine)
     $writer.Write($line, 0, $line.Length)
 } finally { $writer.Dispose() }
-Write-Host "Local preview: $zip"
+Write-Host "Portable core: $zip"
 Write-Host "SHA256: $hash"
 if ($mingw) { Write-Host 'Includes MinGW x64 runtime. The office engines are external.' }
 else { Write-Host 'Requires Microsoft VC++ x64 runtime.' }
 Write-Host ('Unpacked bytes: ' + (Get-ChildItem -LiteralPath $stage -File -Recurse | Measure-Object -Property Length -Sum).Sum)
 Write-Host ('ZIP bytes: ' + (Get-Item -LiteralPath $zip).Length)
-Write-Host 'Local preview only. Recheck notices and clean-machine testing before distribution.'
+Write-Host 'Check the notices and test the final archive before publishing.'

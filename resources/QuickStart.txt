@@ -1,4 +1,4 @@
-YF box  Windows 0.5.0 Beta     ·     YF Lab
+YF box  Windows 0.5.1 Beta     ·     YF Lab
 
 欢迎使用 YF box
 将压缩包完整解压到可写的本地文件夹，双击 YFBox.exe。请不要只提取 EXE。
@@ -31,10 +31,11 @@ YF box  Windows 0.5.0 Beta     ·     YF Lab
     数据未加密。转发软件请使用原始 ZIP。办公引擎位置按当前 Windows 用户保存在本机。
 
 转换组件
-  完整版的 Components 文件夹内含 PDF、图像、音视频、7-Zip 等工具，按需启动。
-  轻量版不含这个目录，使用同版本扩展包补齐即可。所有功能永久免费。
+  便携版的 Components 内含 PDF、图像和 7-Zip 工具，无需单独安装 Python。
+  音视频和 HEIC 可在文件站「组件」页点「下载组件」，确认后从上游下载约 41 MiB。
+  组件校验通过后会保存在程序旁的 ExtraComponents，后续转换均在本机完成。
   Office 文档转 PDF 使用已安装的适用 Microsoft Office，或在「组件」中选择 LibreOffice。
-  两个版本均不含办公套件。只转换可信文档，转换后请核对字体、公式、表格和分页。
+  便携包不含办公套件。只转换可信文档，转换后请核对字体、公式、表格和分页。
   文字识别需要本机 Windows OCR 语言包。ZIP 和 OCR 使用 .NET Framework。
   多帧图片默认只处理首帧。文档排版、动图、批注及交互表单可能因目标格式而改变。
 
@@ -42,7 +43,9 @@ YF box  Windows 0.5.0 Beta     ·     YF Lab
   拖动蓝条移动位置，右键设置左右或顶部停靠、调整外观。
   Ctrl+0 切换接收条，Ctrl+1 至 Ctrl+6 打开不同页面，Ctrl+M 切换置顶小窗。
   Ctrl+W 收起主窗口，Ctrl+Q 或托盘「退出」完全退出。
-  主窗口的「打赏」完全自愿。应用不会验证支付，也没有付费解锁。
+  展开蓝条或打开文件站，点「打赏」可前往爱发电支持作者。所有功能永久免费。
+  https://afdian.com/a/wszzhylcfyyy
 
-本地验收版尚未签名。请仅运行来自可信来源、校验值正确的原始文件。
+这个 Beta 尚未签名。请仅运行来自可信来源、校验值正确的原始文件。
+https://github.com/yufan879-cell/YFBox-Windows/releases/tag/v0.5.1-beta
 许可见 LICENSE 及 licenses 文件夹。

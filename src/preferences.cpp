@@ -90,7 +90,7 @@ void Studio::settings() {
     auto *line = new QHBoxLayout;
     auto *cancel = actionButton("取消");
     auto *save = actionButton("保存", {}, "primary");
-    line->addWidget(labelOf("YF Lab  ·  0.5.0 Beta  ·  功能永久免费", "hint"));
+    line->addWidget(labelOf("YF Lab  ·  0.5.1 Beta  ·  功能永久免费", "hint"));
     line->addStretch();
     line->addWidget(cancel);
     line->addWidget(save);
@@ -358,11 +358,24 @@ void Studio::components(QVBoxLayout *layout) {
          "photo", {}, {});
     info(layout, Pipeline::hasTools() ? "Windows 工具  ·  已随包提供" : "Windows 工具  ·  文件缺失",
          "ZIP 压缩与解压使用本机 .NET Framework。文字识别需要 Windows 支持的 OCR 语言包。", "doc", {}, {});
-    info(layout, Pipeline::hasPack() ? "扩展组件  ·  已检测到" : "扩展组件  ·  可选",
+    info(layout, Pipeline::hasPack() ? "PDF、图片与压缩包  ·  已提供" : "扩展组件  ·  可选",
          Pipeline::hasPack()
-             ? "扩展 PDF、HEIC 与扫描增强、音视频、7Z 和 RAR 解压。运行前自动核对组件完整性。"
-             : "使用完整版，或将同版本扩展包的 Components 文件夹解压到 YFBox.exe 所在目录，重新启动即可。",
+             ? "PDF 编辑与导出、试卷增强、AVIF 图片、7z 压缩和 RAR 解压。运行前会核对组件完整性。"
+             : "请从项目发布页获取便携版，完整解压并保留 Components 目录。",
          "parts", {}, {});
+    if (Pipeline::hasPack()) {
+        auto *row = card("whiteCard");
+        auto *h = new QHBoxLayout(row);
+        h->setContentsMargins(16, 13, 16, 13);
+        auto *labels = new QVBoxLayout;
+        labels->addWidget(labelOf("音视频与 HEIC", "captionStrong"));
+        auto *detail = labelOf("转码、提取音轨、视频截图和读取 HEIC 照片。", "hint");
+        detail->setWordWrap(true);
+        labels->addWidget(detail);
+        h->addLayout(labels, 1);
+        mediaButton = button(h, {}, {}, "accent", [this] { getMedia(); });
+        layout->addWidget(row);
+    }
     auto *hint = labelOf("所有功能永久免费。转换在本机完成，扩展工具仅在需要时启动。", "hint");
     hint->setWordWrap(true);
     layout->addWidget(hint);
@@ -371,6 +384,11 @@ void Studio::components(QVBoxLayout *layout) {
 void Studio::refreshEngines() {
     if (!engineLabel)
         return;
+    if (mediaButton) {
+        const bool ready = Pipeline::hasMedia();
+        mediaButton->setText(ready ? "已提供" : "下载组件");
+        mediaButton->setEnabled(!ready);
+    }
     const auto engine = Convert::officePath();
     QStringList apps;
     if (Convert::hasNativeOffice("test.docx"))
@@ -385,9 +403,37 @@ void Studio::refreshEngines() {
                             : "LibreOffice   " + QDir::toNativeSeparators(engine);
     engineLabel->setText(tip);
 }
+void Studio::getMedia() {
+    if (host.busy || host.dragging || !Pipeline::hasPack() || Pipeline::hasMedia())
+        return;
+    QMessageBox question(QMessageBox::Question, "下载可选组件", "添加音视频与 HEIC 支持？",
+                         QMessageBox::NoButton, &host);
+    question.setInformativeText(
+        "将从 www.gyan.dev 和 files.pythonhosted.org 下载 FFmpeg 9.1 与 pillow-heif 1.9.0。\n\n"
+        "下载约 41 MiB，安装时请预留 200 MiB。核对文件后保存在程序旁的 ExtraComponents。"
+        "不会上传你的文件，也不会更改系统设置。");
+    auto *proceed = question.addButton("下载并校验", QMessageBox::AcceptRole);
+    auto *cancel = question.addButton("取消", QMessageBox::RejectRole);
+    question.setDefaultButton(cancel);
+    question.exec();
+    if (question.clickedButton() != proceed || host.busy || host.dragging)
+        return;
+    host.cancelTask = std::make_shared<std::atomic_bool>(false);
+    host.start("正在下载并核对可选组件…", [this, flag = host.cancelTask, selection = host.ids()] {
+        Pipeline::Control control{flag, [this](int done, int total) { host.reportProgress(0, 1, done, total); }};
+        try {
+            Pipeline::fetchMedia(control);
+        } catch (const std::exception &error) {
+            if (flag->load())
+                return Window::Result{selection, {}, "已取消组件下载，原有文件保持不变。"};
+            return Window::Result{selection, {QString::fromUtf8(error.what())}, "未能添加可选组件。"};
+        }
+        return Window::Result{selection, {}, "音视频与 HEIC 组件已就绪，可以直接使用。"};
+    });
+}
 void Studio::verifyComponents() {
     if (!Pipeline::hasPack()) {
-        host.feedback("未找到扩展组件，请使用完整版或解压配套组件包。", "attention");
+        host.feedback("未找到扩展组件，请完整解压便携版。", "attention");
         return;
     }
     host.start("正在核对组件清单与文件完整性…", [selection = host.ids()] {

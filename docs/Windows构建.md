@@ -28,28 +28,31 @@ Get-Command cmake.exe, ctest.exe, ninja.exe
 ```powershell
 $job = Join-Path (Get-Location) 'build-win\本次编号'
 $bin = Join-Path $job 'obj'
-$lite = Join-Path $job 'YFBox-0.5.0-win-x64-lite.zip'
+$lite = Join-Path $job 'YFBox-0.5.1-win-x64-lite.zip'
 & (Join-Path $job 'YFBox\YFBox.exe') --main
 ```
 
-MSVC 2022 可从 Developer PowerShell 使用相匹配的 Qt x64 套件并省略 `-MinGWRoot`。该分支需要相应运行库，本交付没有用 MSVC 复测。当前完整版组装清单只接受本次验证过的 MinGW 轻量包结构。
+MSVC 2022 可从 Developer PowerShell 使用相匹配的 Qt x64 套件并省略 `-MinGWRoot`。该分支需要相应运行库，本交付没有用 MSVC 复测。便携版组装清单只接受本次验证过的 MinGW 轻量包结构。
 
-## 2. 生成完整版和可选扩展包
+## 2. 组装 0.5.1 便携包
 
-**复用已有扩展包**。取同版本的 `win-x64-components.zip` 并核对 SHA-256。将 `Components` 解压到新的暂存目录，保证里面没有其他文件。也可按[依赖说明](依赖组件.md)从八个原始文件组装。以下两条准备命令任选一条，目标不能已存在。
+依照[依赖说明](依赖组件.md)准备六个基础档案。需要 Python 3.11 及以上。脚本不会自动下载。选择尚不存在的组件输出目录。
 
 ```powershell
 $python = (Get-Command python.exe).Source
 $components = Join-Path $job 'Components'
-# 方式 A，已有扩展包
-Expand-Archive -LiteralPath 'F:\Dev\YFBox-0.5.0-win-x64-components.zip' -DestinationPath $job
-# 方式 B，使用原始依赖档案，在未使用方式 A 的新目录执行
-# & $python .\tools\components.py 'F:\Dev\yfbox-archives' $components
 $release = Join-Path $job 'release'
+& $python .\tools\components.py 'F:\Dev\yfbox-archives' $components --standard
 & $python .\tools\package_portable.py $lite $components $release
 ```
 
-该工具核对轻量 ZIP 及其 SHA-256、27 个核心文件、扩展清单摘要与 357 份负载。完整版含 `YFBox\Components`。扩展包第一层是 `Components`。组装程序会读回 ZIP 检查每个文件。含私人码的构建不通过默认发行清单。组装需要 Python 3.11 及以上。
+组装程序核对轻量 ZIP 的校验值、28 个核心文件、基础组件清单与 328 个文件，逐个读回成品。公开 ZIP 包含 357 个文件，含组件清单本身。默认拒绝加入私人收款码、用户数据或未列入清单的文件。开发测试可使用另外两个档案并省略 `--standard`，会生成名称含 `local` 的本地测试包。
+
+另将 Qt Base、Qt Image Formats、Qt Translations 6.11.3 与 7-Zip 26.06 的四个原始源码档案放在同一目录，文件名和校验值见 [package_dependencies.py](../tools/package_dependencies.py)。生成独立的对应源码附件。
+
+```powershell
+& $python .\tools\package_dependencies.py 'F:\Dev\yfbox-sources' $release
+```
 
 ## 3. 复测
 
@@ -62,26 +65,27 @@ $env:QT_QPA_PLATFORM_PLUGIN_PATH = Join-Path $qt 'plugins\platforms'
 & ctest.exe --test-dir $bin -C Release --output-on-failure
 & .\tools\check-desktop.ps1 -Bin $bin -OutputDirectory "$job\desktop" -NativeScale 1.5
 & "$bin\live_test.exe" --drop "$job\first-drop.png"
-$zip = Join-Path $release 'YFBox-0.5.0-win-x64-portable.zip'
+$zip = Join-Path $release 'YFBox-0.5.1-win-x64-portable.zip'
 & $python .\tools\verify_portable.py $zip "$job\measure" --idle 60 --rounds 3 --tray --contention
 ```
 
-`-NativeScale` 应按当前显示器设置填写，例如 125% 用 1.25。桌面脚本只对自己启动的临时窗口执行测试。剪贴板集成测试先创建独立的窗口站与桌面，隔离失败就停止。请勿改为在日常剪贴板上强行运行。`verify_portable.py` 需要 ZIP 旁的 `.sha256`，会多次解压到新目录，最好预留至少 2 GiB 空间。
+`-NativeScale` 应按当前显示器设置填写，例如 125% 用 1.25。桌面脚本只对自己启动的临时窗口执行测试。剪贴板集成测试先创建独立的窗口站与桌面，隔离失败就停止。请勿改为在日常剪贴板上强行运行。`verify_portable.py` 需要 ZIP 旁的 `.sha256`（自行组装时自动生成，下载发行版可取 `SHA256SUMS.txt` 的首行另存为同名 `.zip.sha256`），会多次解压到新目录，最好预留至少 2 GiB 空间。
 
-测试进阶转换时，将同版 `Components` 放到测试程序旁。若构建目录已具备组件，请跳过复制。`ffprobe.exe` 来自与 FFmpeg 相同的受信任压缩包，只用于开发侧回读。测试中的视频是合成测试图，音频为静音。办公引擎每次只启动一组。
+测试进阶转换时，将同版 `Components` 放到测试程序旁。默认不联网。下面的 `--fetch-media` 是开发者主动执行的一次实际下载测试，会访问上游，校验后在测试程序旁创建 `ExtraComponents`。已有可选组件时请移除该参数。若构建目录已具备组件，请跳过复制。`ffprobe.exe` 来自与 FFmpeg 相同的受信任压缩包，只用于开发侧回读。测试中的视频是合成测试图，音频为静音。办公引擎每次只启动一组。
 
 ```powershell
 Copy-Item -LiteralPath $components -Destination "$bin\Components" -Recurse
 $lo = 'F:\Dev\LibreOffice\program\soffice.com'
 $probe = 'F:\Dev\ffprobe.exe'
+& "$bin\studio_test.exe" (Resolve-Path -LiteralPath .\samples).Path "$job\shots" --fetch-media
 & $python .\tools\test-components.py $bin --probe $probe --ocr --logs "$job\components.json"
-& "$bin\Components\Media\ffmpeg.exe" -v error -f lavfi -i 'testsrc2=size=324x242:rate=12:duration=2' -threads 2 -c:v libx264 -an -n "$job\test.mp4"
+& "$bin\ExtraComponents\Media\ffmpeg.exe" -v error -f lavfi -i 'testsrc2=size=324x242:rate=12:duration=2' -threads 2 -c:v libx264 -an -n "$job\test.mp4"
 $env:QT_QPA_PLATFORM = 'windows:fontengine=freetype'
 & "$bin\pipeline_test.exe" .\samples --extended --office $lo --video "$job\test.mp4" --results "$job\flows"
 & $python .\tools\test_documents.py "$bin\office_test.exe" $lo "$job\compatibility"
 ```
 
-在「组件」中选择 LibreOffice，或使用已自动发现的安装。办公界面测试会对真实引擎执行自动选择、指定引擎、损坏输入和重复转换，需在测试账户正常使用这些应用的前提下运行。
+在「组件」中选择 LibreOffice，或使用已自动发现的安装。也可以将可信 LibreOffice 复制到测试程序旁的 `Tools\LibreOffice`，用于隔离验证。办公界面测试会对真实引擎执行自动选择、指定引擎、损坏输入和重复转换，需在测试账户正常使用这些应用的前提下运行。
 
 ```powershell
 foreach ($mode in 'auto','libre','partial','repeat') {
@@ -99,7 +103,7 @@ $reverse = "$job\measure\merge-2\YFBox\YFBoxData\shelf-v1\files\图片合并.pdf
 
 ```powershell
 & $python .\tools\package_source.py "$job\source"
-Get-FileHash -LiteralPath "$job\source\YFBox-0.5.0-source.zip" -Algorithm SHA256
+Get-FileHash -LiteralPath "$job\source\YFBox-0.5.1-source.zip" -Algorithm SHA256
 ```
 
 仅从 `tools/source-files.txt` 明确列出的普通文件读取。新增源码、测试或素材后先审查，再更新清单。测试和打包选择新目录，不要拷入构建缓存、个人收款码、真实暂存和办公套件。第三方库、工具和授权说明见 [依赖组件](依赖组件.md)。

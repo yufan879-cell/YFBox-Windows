@@ -21,7 +21,9 @@ args=parser.parse_args()
 repo=Path(__file__).resolve().parents[1]
 base=args.root.resolve()
 py=base/"Components"/"Runtime"/"python.exe"
-ff=base/"Components"/"Media"/"ffmpeg.exe"
+extra=base/"ExtraComponents"
+separate=(extra/"manifest.json").is_file()
+ff=(extra if separate else base/"Components")/"Media"/"ffmpeg.exe"
 worker=repo/"engine"/"worker.py"
 first=repo/"samples"/"试卷 01.png"
 second=repo/"samples"/"试卷 02.jpg"
@@ -44,6 +46,8 @@ def task(root,op,inputs,expect_fail=False,**cfg):
     (here/"request.json").write_text(json.dumps(job,ensure_ascii=False),"utf8")
     start=time.monotonic()
     cmd=[str(py),"-I","-B","-X","utf8",str(worker)]
+    if separate:
+        cmd.append("--extra-components")
     if op in ("zip","unzip","ocr"):
         cmd=[str(base/"YFBoxTools.exe"),"--"+op]
         if op=="ocr" and not args.ocr: return []
@@ -73,7 +77,8 @@ def main(root):
                 img.load()
     heif=root/"相册 01.heic"
     subprocess.run([py,"-I","-B","-c",
-        "from PIL import Image;import sys,pillow_heif;pillow_heif.register_heif_opener();Image.new('RGB',(148,110),(30,94,195)).save(sys.argv[1],format='HEIF')",
+        "import sys;from pathlib import Path;sys.path.append(str(Path(sys.executable).resolve().parents[2]/'ExtraComponents'/'Runtime'/'Lib'/'site-packages'));"
+        "from PIL import Image;import pillow_heif;pillow_heif.register_heif_opener();Image.new('RGB',(148,110),(30,94,195)).save(sys.argv[1],format='HEIF')",
         str(heif)],check=True,timeout=40)
     files=run("image-png",[heif])
     if files:

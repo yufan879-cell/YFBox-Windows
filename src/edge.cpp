@@ -1,4 +1,5 @@
 #include "edge.h"
+#include "support.h"
 #include "window.h"
 #include "browser.h"
 #include "transfer.h"
@@ -590,6 +591,8 @@ void EdgePanel::prepare() {
     head->addWidget(logo);
     head->addWidget(labelOf("YF box", "title"));
     head->addStretch();
+    auto *tip = actionButton("打赏", "heart", "edgeSupport");
+    tip->setToolTip("自愿支持作者，所有功能永久免费");
     auto *home = actionButton("文件站", {}, "link");
     pin = actionButton("", "pin", "flat");
     pin->setToolTip("保持展开");
@@ -598,9 +601,18 @@ void EdgePanel::prepare() {
     menu->setToolTip("接收条选项");
     auto *close = actionButton("", "fold", "flat");
     close->setToolTip("收起小窗  Esc");
-    for (auto *b : {home, pin, menu, close})
+    for (auto *b : {tip, home, pin, menu, close})
         head->addWidget(b);
     layout->addLayout(head);
+    connect(tip, &QPushButton::clicked, this, [this] {
+        foldTimer.stop();
+        {
+            QScopedValueRollback<bool> guard(popped, true);
+            Support::show(this);
+        }
+        if (!geometry().contains(QCursor::pos()))
+            hideLater(450, true);
+    });
     connect(home, &QPushButton::clicked, this, [this] {
         syncSelection();
         host.openPage(0);
@@ -1045,6 +1057,7 @@ void EdgePanel::contextMenuEvent(QContextMenuEvent *e) {
     menu.addSeparator();
     addMenu(&menu);
     menu.addSeparator();
+    menu.addAction(glyph("heart", "#DC5470"), "打赏支持作者", this, [this] { Support::show(this); });
     menu.addAction("退出 YF box", this, [this] {
         if (host.closeAllowed())
             qApp->exit(0);

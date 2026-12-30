@@ -1,4 +1,4 @@
-"""Build a private, offline YF box component directory from pinned archives.
+"""Build an offline YF box component directory from pinned archives.
 
 Run with a local CPython 3.11+ on 64-bit Windows 10/11. No pip, scripts or
 installers from the downloaded archives are run. Windows bsdtar reads the
@@ -29,9 +29,12 @@ def digest(p):
     with p.open("rb") as f:
         return hashlib.file_digest(f, "sha256").hexdigest()
 
-def assemble(archives, out):
+def assemble(archives, out, standard=False):
     archives, out = archives.resolve(), out.resolve()
-    for name, expected in ARCHIVES.items():
+    names = [name for name in ARCHIVES
+             if not standard or not name.startswith(("ffmpeg-", "pillow_heif-"))]
+    for name in names:
+        expected = ARCHIVES[name]
         if digest(archives / name) != expected:
             raise ValueError("Incorrect digest: "+name)
     if out.exists():
@@ -40,7 +43,7 @@ def assemble(archives, out):
     runtime.mkdir(parents=True)
     with ZipFile(archives / "python-3.13.17-embed-amd64.zip") as z:
         z.extractall(runtime)
-    for name in ARCHIVES:
+    for name in names:
         if name.endswith(".whl"):
             with ZipFile(archives / name) as z:
                 packages=runtime / "Lib" / "site-packages"
@@ -59,8 +62,6 @@ def assemble(archives, out):
     (runtime/"python313._pth").write_text("python313.zip\n.\nLib/site-packages\n", encoding="ascii")
     seven = out / "SevenZip"
     seven.mkdir()
-    ff = out / "Media"
-    ff.mkdir()
     with tempfile.TemporaryDirectory(dir=out.parent) as td:
         tmp = Path(td)
         data = (archives/"7z2606-x64.exe").read_bytes()[45568:]
@@ -70,11 +71,14 @@ def assemble(archives, out):
         tar = Path(os.environ["SystemRoot"]) / "System32" / "tar.exe"
         subprocess.run([str(tar),"-xf",str(tmp/"files.7z"),"-C",str(seven),"7z.exe","7z.dll","License.txt"],
                        cwd=tmp,check=True)
-        subprocess.run([str(seven/"7z.exe"),"e","-y","-o"+str(ff),str(archives/"ffmpeg-9.1.7z"),
-                        "*\\bin\\ffmpeg.exe","*\\LICENSE","*\\README.txt"],check=True,cwd=tmp)
-    for required in ("ffmpeg.exe","LICENSE","README.txt"):
-        if not (ff/required).is_file():
-            raise ValueError("Missing media file "+required)
+        if not standard:
+            ff = out / "Media"
+            ff.mkdir()
+            subprocess.run([str(seven/"7z.exe"),"e","-y","-o"+str(ff),str(archives/"ffmpeg-9.1.7z"),
+                            "*\\bin\\ffmpeg.exe","*\\LICENSE","*\\README.txt"],check=True,cwd=tmp)
+            for required in ("ffmpeg.exe","LICENSE","README.txt"):
+                if not (ff/required).is_file():
+                    raise ValueError("Missing media file "+required)
     # Hash the component files. Standalone worker source is delivered with the app.
     manifest = {p.relative_to(out).as_posix():digest(p) for p in sorted(out.rglob("*")) if p.is_file()}
     data = json.dumps(manifest, sort_keys=True, separators=(",",":")).encode("utf-8")
@@ -85,5 +89,6 @@ if __name__ == "__main__":
     p=argparse.ArgumentParser()
     p.add_argument("archives",type=Path)
     p.add_argument("out",type=Path)
+    p.add_argument("--standard", action="store_true", help="Portable release without FFmpeg or pillow-heif")
     args=p.parse_args()
-    assemble(args.archives,args.out)
+    assemble(args.archives,args.out,args.standard)

@@ -544,6 +544,12 @@ def main():
     parts=Path(sys.executable).resolve().parents[1]
     require(parts.name=="Components","组件目录不匹配。")
     op=job["op"]
+    if sys.argv[1:] == ["--extra-components"]:
+        # This flag comes only from the native host after it has validated the pinned tree.
+        extras = parts.parent / "ExtraComponents"
+        sys.path.append(str(extras / "Runtime" / "Lib" / "site-packages"))
+        if op.startswith(("audio-", "video-")) or op == "frame":
+            parts = extras
     if op.startswith("image-") or op in {"stitch","scan"}:
         render_image_ops(inputs,op,job)
     elif op in {"merge","exam","split","pdf-rotate","pdf-optimize","pages"}:

@@ -250,7 +250,7 @@ void Studio::listActions() {
     for (const auto &a : Pipeline::actions()) {
         if (a.group != tx.group->currentText() || !Pipeline::accepts(a.key, paths))
             continue;
-        const bool needs = Pipeline::requiresPack(a.key, paths) && !Pipeline::hasPack();
+        const bool needs = Pipeline::missingComponents(a.key, paths);
         tx.op->addItem(a.title + (needs ? "  ·  需组件" : ""), a.key);
         tx.op->setItemData(tx.op->count() - 1, a.detail, Qt::ToolTipRole);
     }

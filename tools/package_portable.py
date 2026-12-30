@@ -12,12 +12,14 @@ import stat
 import zipfile
 import shutil
 
-APP = "YFBox-0.5.0-win-x64"
+APP = "YFBox-0.5.1-win-x64"
 MANIFEST = "dbe9e5fd2a90248a84dc8dd069de860ed5b2912d9aa1d6a10411a7cf5337e063"
+STANDARD = "0b2cabacf4b7e1174eb990a2f56f65a23df8b595a806a096432229a4c0a5b7cf"
+COUNTS = {MANIFEST: 357, STANDARD: 328}
 COMMON = """LICENSE qt.conf portable.flag QuickStart.txt YFBox.exe YFBoxTools.exe YFBoxOffice.exe YFBoxAssist.exe
 Qt6Core.dll Qt6Gui.dll Qt6Widgets.dll platforms/qwindows.dll imageformats/qgif.dll imageformats/qico.dll
 imageformats/qjpeg.dll imageformats/qtiff.dll imageformats/qwebp.dll
-licenses/GPL-3.0-only.txt licenses/LGPL-3.0-only.txt licenses/NOTICE.txt licenses/Qt-THIRD-PARTY.txt
+licenses/GPL-3.0-only.txt licenses/LGPL-2.1-only.txt licenses/LGPL-3.0-only.txt licenses/NOTICE.txt licenses/Qt-THIRD-PARTY.txt
 licenses/Qt-ImageFormats.txt translations/qtbase_zh_CN.qm""".split()
 MINGW = "libgcc_s_seh-1.dll libstdc++-6.dll libwinpthread-1.dll licenses/MinGW-RUNTIME.txt".split()
 
@@ -69,12 +71,13 @@ def check_components(folder):
     regular(folder)
     meta=folder/"manifest.json"
     regular(meta)
-    demand(digest(meta)==MANIFEST, "Components manifest is not the pinned one")
+    expected_manifest=digest(meta)
+    demand(expected_manifest in COUNTS, "Components manifest is not pinned")
     raw=meta.read_bytes()
-    demand(sha256(raw).hexdigest()==MANIFEST,"manifest changed")
+    demand(sha256(raw).hexdigest()==expected_manifest,"manifest changed")
     files=json.loads(raw)
-    demand(len(files)==357, "unexpected number of files")
-    files["manifest.json"]=MANIFEST
+    demand(len(files)==COUNTS[expected_manifest], "unexpected number of files")
+    files["manifest.json"]=expected_manifest
     for f in folder.rglob("*"):
         regular(f)
         if f.is_file():
@@ -100,8 +103,10 @@ def assemble(lite, components, destination):
     base=check_core(lite)
     payload=check_components(components)
     destination.mkdir(parents=True, exist_ok=True)
-    for full in [True,False]:
-        path=destination/(APP+("-portable.zip" if full else "-components.zip"))
+    standard=payload["manifest.json"]==STANDARD
+    for full in ([True] if standard else [True,False]):
+        label="-portable.zip" if standard else ("-local-full.zip" if full else "-local-components.zip")
+        path=destination/(APP+label)
         demand(not path.exists() and not Path(str(path)+".sha256").exists(), "Output exists")
         files={}
         prefix="YFBox/" if full else ""

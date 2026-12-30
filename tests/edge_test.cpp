@@ -137,6 +137,20 @@ int main(int argc, char **argv) {
         std::cout << "PASS Shell IDataObject, cancel, release, two WeChat-pattern paths, timer\n" << std::flush;
         edge.expand(false);
         runLoop(180);
+        bool canSupport = false;
+        QTimer::singleShot(120, &edge, [&] {
+            auto *modal = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+            if (!modal)
+                return;
+            auto *support = modal->findChild<QPushButton *>("supportLink");
+            canSupport = edge.isExpanded() && support && support->isVisible() &&
+                         support->toolTip() == "https://afdian.com/a/wszzhylcfyyy";
+            if (app.arguments().size() >= 3)
+                canSupport &= modal->grab().save(app.arguments()[2] + "/edge-support.png");
+            modal->reject();
+        });
+        clickEdge(edge, "打赏");
+        check(canSupport && edge.isExpanded() && !owner.isVisible(), "support without opening station");
         clickEdge(edge, "复制文件");
         Ref<IDataObject> obj;
         require(OleGetClipboard(&obj.ptr), "edge outgoing");

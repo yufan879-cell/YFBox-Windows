@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="156" height="50" viewBox="0 0 156 50" role="img" aria-label="打赏支持作者">
+  <rect x="0.5" y="0.5" width="155" height="49" rx="12" fill="#fff0f4" stroke="#f4c5d2"/>
+  <path d="M29 35c-3-3-11-8-11-14a6.4 6.4 0 0 1 11-4 6.4 6.4 0 0 1 11 4c0 6-8 11-11 14Z" fill="none" stroke="#cf3e64" stroke-width="2.1" stroke-linejoin="round"/>
+  <text x="49" y="31" fill="#aa294e" font-size="15" font-weight="600" font-family="Segoe UI,Microsoft YaHei UI,PingFang SC,Noto Sans CJK SC,sans-serif">打赏支持作者</text>
+</svg>

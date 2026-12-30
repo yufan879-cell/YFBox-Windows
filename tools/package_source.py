@@ -11,11 +11,11 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "tools/source-files.txt"
-FOLDERS = {"engine", "docs", "licenses", "resources", "samples", "src", "tests", "tools"}
+FOLDERS = {".github", "engine", "docs", "licenses", "resources", "samples", "src", "tests", "tools"}
 ROOT_FILES = {"LICENSE", ".gitignore", ".clang-format", "CMakeLists.txt", "YFBox.pro", "HANDOFF.md", "README.md"}
-EXTENSIONS = {".cpp", ".h", ".md", ".py", ".ps1", ".png", ".jpg", ".txt", ".rc", ".ico",
+EXTENSIONS = {".svg", ".yml", ".cpp", ".h", ".md", ".py", ".ps1", ".png", ".jpg", ".txt", ".rc", ".ico",
               ".docx", ".xlsx", ".pptx", ".qrc", ".cs", ".json"}
-NAME = "YFBox-0.5.0-source.zip"
+NAME = "YFBox-0.5.1-source.zip"
 
 
 def ordinary(path: Path, directory=False):
@@ -40,6 +40,8 @@ def files():
             raise ValueError(name)
         if name not in ROOT_FILES:
             if len(p.parts)!=2 or p.parts[0] not in FOLDERS or p.suffix not in EXTENSIONS:
+                raise ValueError(name)
+            if p.parts[0] == ".github" and name != ".github/FUNDING.yml":
                 raise ValueError(name)
             ordinary(ROOT/p.parts[0],True)
         path = ROOT / p

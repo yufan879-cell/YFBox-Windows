@@ -18,6 +18,10 @@ struct Control {
 };
 const QList<Action> &actions();
 bool hasPack();
+bool hasMedia();
+bool requiresMedia(const QString &key, const QStringList &inputs);
+bool missingComponents(const QString &key, const QStringList &inputs);
+void fetchMedia(const Control &control);
 bool hasTools();
 void verifyPack();
 bool requiresPack(const QString &key, const QStringList &inputs = {});

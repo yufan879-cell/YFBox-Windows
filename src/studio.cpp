@@ -104,8 +104,9 @@ Studio::Studio(Window &w, QWidget *station) : QWidget(&w), host(w) {
     prefs->setToolTip("设置");
     support = button(sidebar, "打赏", "heart", "nav", [this] { Support::show(&host); });
     support->setIconSize({19, 19});
-    support->setToolTip("打赏");
-    stamp = labelOf("YF Lab    ·    0.5.0 Beta", "eyebrow");
+    support->setProperty("donate", true);
+    support->setToolTip("打赏支持作者，所有功能永久免费");
+    stamp = labelOf("YF Lab    ·    0.5.1 Beta", "eyebrow");
     stamp->setAlignment(Qt::AlignCenter);
     sidebar->addSpacing(6);
     sidebar->addWidget(stamp);
@@ -281,7 +282,7 @@ void Studio::reflect(const QString &msg, const QString &tone) {
     barLabel->style()->polish(barLabel);
     bar->setVisible(index != 0 || host.processing);
     meter->setVisible(host.busy);
-    stop->setVisible(host.processing && host.busy);
+    stop->setVisible(host.cancelTask && host.busy);
 }
 void Studio::taskState() {
     rail->setEnabled(!host.busy);
@@ -290,7 +291,7 @@ void Studio::taskState() {
     if (host.busy)
         meter->setRange(0, 0);
     stop->setEnabled(true);
-    stop->setVisible(host.processing && host.busy);
+    stop->setVisible(host.cancelTask && host.busy);
     if (!host.busy && !index)
         bar->hide();
     if (!host.busy && index == 5)

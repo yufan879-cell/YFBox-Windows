@@ -74,7 +74,27 @@ bool isOffice(const QString &path) {
 bool hasPack() {
     const auto root = QDir(QCoreApplication::applicationDirPath() + "/Components");
     return root.exists("Runtime/python.exe") && root.exists("manifest.json") &&
-           root.exists("SevenZip/7z.exe") && root.exists("Media/ffmpeg.exe");
+           root.exists("SevenZip/7z.exe");
+}
+bool hasMedia() {
+    const auto home = QDir(QCoreApplication::applicationDirPath());
+    return home.exists("Components/Media/ffmpeg.exe") ||
+           (home.exists("ExtraComponents/manifest.json") && home.exists("ExtraComponents/Media/ffmpeg.exe"));
+}
+bool requiresMedia(const QString &key, const QStringList &inputs) {
+    if (key.startsWith("audio-") || key.startsWith("video-") || key == "frame")
+        return true;
+    if (key.startsWith("image-") || key == "pdf" || key == "merge" || key == "stitch" ||
+        key == "scan" || key == "exam") {
+        return std::any_of(inputs.begin(), inputs.end(), [](const QString &p) {
+            const auto ext = QFileInfo(p).suffix().toLower();
+            return ext == "heic" || ext == "heif";
+        });
+    }
+    return false;
+}
+bool missingComponents(const QString &key, const QStringList &inputs) {
+    return (requiresPack(key, inputs) && !hasPack()) || (requiresMedia(key, inputs) && !hasMedia());
 }
 bool hasTools() {
     return QFileInfo::exists(QCoreApplication::applicationDirPath() + "/YFBoxTools.exe");
@@ -141,7 +161,9 @@ QString issue(const QString &key, const QStringList &inputs) {
     if (key == "stitch" && inputs.size() == 1)
         return "请至少选择两张图片。";
     if (requiresPack(key, inputs) && !hasPack())
-        return "需要扩展组件，可在「组件」查看安装方式。";
+        return "请使用带有 Components 文件夹的便携版。";
+    if (requiresMedia(key, inputs) && !hasMedia())
+        return "请在「组件」页下载音视频与 HEIC 支持。";
     if (QStringList{"zip", "unzip", "ocr", "pdf-ocr", "organize"}.contains(key) && !hasTools())
         return "未找到随程序提供的 Windows 本地助手。";
     if (usesOffice(key, inputs) && Convert::officePath().isEmpty()) {
